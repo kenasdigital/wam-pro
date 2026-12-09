@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Campaign - WAM Pro{% endblock %}
+{% block page_heading %}Campaign Management{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Campaign Management</h1>
+<p class="page-subtitle">
+    {% if current_user.role == 'super_admin' %}
+    Pemantauan campaign seluruh perusahaan.
+    {% else %}
+    Kelola kampanye pemasaran perusahaan.
+    {% endif %}
+</p>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="flash-message flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<div class="panel">
+    <div class="stat-label">KONTAK MEMENUHI SYARAT</div>
+    <div class="stat-number">{{ eligible_count }}</div>
+    <p class="page-subtitle">
+        Kontak yang menyetujui promosi dan belum memilih keluar.
+    </p>
+    {% if current_user.role != 'super_admin' %}
+    <a class="btn" href="{{ url_for('campaigns.create') }}">+ Buat Campaign</a>
+    {% endif %}
+</div>
+
+<div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3 style="margin:0">Daftar Campaign ({{ campaigns|length }})</h3>
+        <span class="stat-label">{{ campaigns|length }} data</span>
+    </div>
+
+    {% for item in campaigns %}
+    <div class="customer-item">
+        <strong>{{ item.name }}</strong>
+
+        {% if current_user.role == 'super_admin' %}
+        <div class="stat-label" style="margin-top:6px">
+            Perusahaan: <strong>{{ item.company_name }}</strong>
+        </div>
+        {% endif %}
+
+        <p class="stat-label">Status: {{ item.status|upper }}</p>
+        <p>{{ item.message|truncate(180) }}</p>
+
+        {% if current_user.role != 'super_admin' %}
+        <div class="actions">
+            <a class="btn" href="{{ url_for('campaigns.queue', campaign_id=item.id) }}">
+                Antrean Pengiriman
+            </a>
+            <a class="btn btn-secondary" href="{{ url_for('campaigns.edit', campaign_id=item.id) }}">
+                Edit
+            </a>
+            <form method="POST"
+                  action="{{ url_for('campaigns.delete', campaign_id=item.id) }}"
+                  onsubmit="return confirm('Hapus campaign ini?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-danger" type="submit">Hapus</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <p class="stat-label">Belum ada campaign.</p>
+    {% endfor %}
+</div>
+{% endblock %}

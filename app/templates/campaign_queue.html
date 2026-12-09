@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Antrean WhatsApp - WAM Pro{% endblock %}
+{% block page_heading %}Antrean WhatsApp{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h2>{{ campaign.name }}</h2>
+        <p class="muted">Campaign ID: #{{ campaign.id }}</p>
+    </div>
+    <a href="{{ url_for('campaigns.index') }}" class="btn btn-secondary">
+        ← Kembali ke Campaign
+    </a>
+</div>
+
+<div class="panel queue-notice">
+    <div class="notice-icon">✓</div>
+    <div>
+        <strong>Pengiriman WhatsApp semi-otomatis</strong>
+        <p>
+            Hanya pelanggan yang menyetujui promosi dan belum memilih
+            keluar yang dapat diproses. Pesan dibuka melalui WhatsApp
+            Business dan harus dikirim secara manual oleh pengguna.
+        </p>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="section-heading">
+        <div>
+            <h3>Progres Pengiriman</h3>
+            <p class="muted">Ringkasan status penerima campaign.</p>
+        </div>
+        <form method="POST"
+              action="{{ url_for('campaigns.queue', campaign_id=campaign.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn"
+                    onclick="return confirm('Tambahkan semua pelanggan yang memenuhi syarat ke antrean?')">
+                + Siapkan Penerima
+            </button>
+        </form>
+    </div>
+
+    <div class="queue-stats">
+        <div class="queue-stat">
+            <span class="queue-stat-icon pending-icon">◷</span>
+            <strong>{{ counts.pending }}</strong>
+            <span>Pending</span>
+        </div>
+        <div class="queue-stat">
+            <span class="queue-stat-icon opened-icon">↗</span>
+            <strong>{{ counts.opened }}</strong>
+            <span>Chat Dibuka</span>
+        </div>
+        <div class="queue-stat">
+            <span class="queue-stat-icon sent-icon">✓</span>
+            <strong>{{ counts.sent }}</strong>
+            <span>Dikirim Manual</span>
+        </div>
+        <div class="queue-stat">
+            <span class="queue-stat-icon skipped-icon">—</span>
+            <strong>{{ counts.skipped }}</strong>
+            <span>Dilewati</span>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="section-heading">
+        <div>
+            <h3>Daftar Penerima</h3>
+            <p class="muted">{{ rows|length }} penerima dalam antrean campaign ini.</p>
+        </div>
+    </div>
+
+    {% for recipient, customer in rows %}
+        <div class="queue-person">
+            <div class="queue-person-main">
+                <div class="queue-avatar">
+                    {{ (customer.name or '?')[0]|upper }}
+                </div>
+                <div class="queue-person-info">
+                    <strong>{{ loop.index }}. {{ customer.name }}</strong>
+                    <span>{{ customer.phone }}</span>
+                    <span class="queue-status status-{{ recipient.status }}">
+                        {{ recipient.status|replace('_', ' ')|upper }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="queue-actions">
+                {% if customer.consent_status == "yes" and not customer.opted_out %}
+                    <form method="POST"
+                          action="{{ url_for('campaigns.open_whatsapp', recipient_id=recipient.id) }}"
+                          target="_blank">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn">
+                            <span>WhatsApp</span> ↗
+                        </button>
+                    </form>
+
+                    {% if recipient.status != "sent" %}
+                        <form method="POST"
+                              action="{{ url_for('campaigns.update_recipient_status', recipient_id=recipient.id) }}"
+                              onsubmit="return confirm('Konfirmasi bahwa pesan benar-benar sudah dikirim melalui WhatsApp?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="action" value="sent">
+                            <button type="submit" class="btn btn-secondary">
+                                ✓ Sudah Dikirim
+                            </button>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <span class="queue-warning">
+                        Tidak memenuhi syarat promosi
+                    </span>
+                {% endif %}
+
+                {% if recipient.status != "skipped" %}
+                    <form method="POST"
+                          action="{{ url_for('campaigns.update_recipient_status', recipient_id=recipient.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="skipped">
+                        <button type="submit" class="btn btn-light">
+                            Lewati
+                        </button>
+                    </form>
+                {% else %}
+                    <form method="POST"
+                          action="{{ url_for('campaigns.update_recipient_status', recipient_id=recipient.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="pending">
+                        <button type="submit" class="btn btn-warning">
+                            Masukkan Kembali
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">✉</div>
+            <h3>Belum Ada Penerima</h3>
+            <p>Tekan tombol Siapkan Penerima untuk memasukkan pelanggan yang memenuhi syarat.</p>
+        </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Follow-up' if item else 'Buat Follow-up' }} - WAM Pro{% endblock %}
+{% block page_heading %}Follow-up Automation{% endblock %}
+
+{% block content %}
+<div style="max-width:850px;margin:auto">
+    <h1 class="page-title">{{ 'Edit Follow-up' if item else 'Buat Follow-up Baru' }}</h1>
+    <p class="page-subtitle">Atur jadwal komunikasi dan tindak lanjut pelanggan.</p>
+
+    <div class="panel">
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label for="title">Judul Follow-up</label>
+            <input id="title" name="title" maxlength="150" required
+                   value="{{ item.title if item else '' }}"
+                   placeholder="Contoh: Follow-up penawaran produk">
+
+            {% if not item %}
+            <label for="customerSelect">Pilih Pelanggan CRM</label>
+            <p class="stat-label" style="line-height:1.6">
+                Pilih satu atau beberapa pelanggan. Anda juga dapat mengambil kontak dari buku telepon HP.
+            </p>
+
+            <select name="customer_ids" id="customerSelect" multiple required>
+                {% for customer in customers %}
+                <option value="{{ customer.id }}">{{ customer.name }} - {{ customer.phone }}</option>
+                {% endfor %}
+            </select>
+
+            <div class="actions">
+                <button type="button" class="btn-secondary" id="selectAll">Pilih Semua CRM</button>
+                <button type="button" class="btn-secondary" id="clearAll">Kosongkan Pilihan</button>
+                <button type="button" id="pickContacts">Ambil Kontak HP</button>
+            </div>
+            <p id="pickerStatus" class="stat-label" aria-live="polite"></p>
+
+            {% else %}
+            <label for="customer_id">Pelanggan CRM</label>
+            <select name="customer_id" id="customer_id" required>
+                {% for customer in customers %}
+                <option value="{{ customer.id }}" {% if item.customer_id == customer.id %}selected{% endif %}>
+                    {{ customer.name }} - {{ customer.phone }}
+                </option>
+                {% endfor %}
+            </select>
+            {% endif %}
+
+            <div class="form-grid">
+                <div>
+                    <label for="due_at">Tanggal dan Jam</label>
+                    <input id="due_at" type="datetime-local" name="due_at" required
+                           value="{{ item.due_at.strftime('%Y-%m-%dT%H:%M') if item else '' }}">
+                </div>
+
+                {% if item %}
+                <div>
+                    <label for="status">Status</label>
+                    <select id="status" name="status">
+                        {% for status in ['pending','in_progress','completed','cancelled'] %}
+                        <option value="{{ status }}" {% if item.status == status %}selected{% endif %}>
+                            {{ status|replace('_', ' ')|title }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+            </div>
+
+            <label for="notes">Catatan</label>
+            <textarea id="notes" name="notes" rows="4"
+                      placeholder="Catatan rencana komunikasi">{{ (item.notes or '') if item else '' }}</textarea>
+
+            {% if item %}
+            <label for="result">Hasil Follow-up</label>
+            <textarea id="result" name="result" rows="4"
+                      placeholder="Tuliskan hasil komunikasi">{{ item.result or '' }}</textarea>
+            {% endif %}
+
+            <div class="actions" style="margin-top:20px">
+                <button type="submit">Simpan Follow-up</button>
+                <a class="btn btn-secondary" href="{{ url_for('automation.index') }}">Kembali</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if not item %}
+<script>
+(() => {
+    const pickerButton = document.getElementById("pickContacts");
+    const statusBox = document.getElementById("pickerStatus");
+    const customerSelect = document.getElementById("customerSelect");
+    const csrfInput = document.querySelector('input[name="csrf_token"]');
+
+    document.getElementById("selectAll").addEventListener("click", () => {
+        Array.from(customerSelect.options).forEach(option => {
+            option.selected = true;
+        });
+    });
+
+    document.getElementById("clearAll").addEventListener("click", () => {
+        Array.from(customerSelect.options).forEach(option => {
+            option.selected = false;
+        });
+    });
+
+    pickerButton.addEventListener("click", async () => {
+        if (!("contacts" in navigator) || !navigator.contacts.select) {
+            statusBox.textContent =
+                "Browser belum mendukung pemilih kontak. Gunakan Chrome Android terbaru melalui HTTPS atau pilih pelanggan dari CRM.";
+            return;
+        }
+
+        try {
+            const picked = await navigator.contacts.select(
+                ["name", "tel"],
+                { multiple: true }
+            );
+
+            if (!picked.length) {
+                statusBox.textContent = "Belum ada kontak yang dipilih.";
+                return;
+            }
+
+            const contacts = picked.map(contact => ({
+                name: Array.isArray(contact.name) ? contact.name[0] : contact.name,
+                phone: Array.isArray(contact.tel) ? contact.tel[0] : contact.tel
+            })).filter(contact => contact.name && contact.phone);
+
+            if (!contacts.length) {
+                statusBox.textContent = "Kontak tidak memiliki nama dan nomor telepon.";
+                return;
+            }
+
+            pickerButton.disabled = true;
+            statusBox.textContent = "Menyimpan " + contacts.length + " kontak ke CRM...";
+
+            const response = await fetch(
+                "{{ url_for('automation.import_contacts') }}",
+                {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": csrfInput.value
+                    },
+                    body: JSON.stringify({ contacts: contacts })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok || !result.ok) {
+                throw new Error(result.message || "Gagal menyimpan kontak.");
+            }
+
+            statusBox.textContent =
+                "Berhasil masuk CRM: " + result.imported +
+                ". Dilewati/duplikat: " + result.skipped +
+                ". Halaman akan dimuat ulang.";
+
+            window.location.reload();
+
+        } catch (error) {
+            statusBox.textContent = "Proses tidak berhasil: " + error.message;
+        } finally {
+            pickerButton.disabled = false;
+        }
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

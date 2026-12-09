@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}User Management - WAM Pro{% endblock %}
+
+{% block content %}
+<div class="team-page">
+    <div class="page-heading">
+        <div>
+            <h1>Anggota Perusahaan</h1>
+            <p>Kelola pengguna dan hak akses workspace perusahaan.</p>
+        </div>
+        <a class="team-primary" href="{{ url_for('users.create') }}">
+            + Tambah Anggota
+        </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="team-alert">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="team-summary">
+        <div>
+            <span>Total anggota</span>
+            <strong>{{ members|length }}</strong>
+        </div>
+        <div>
+            <span>Aktif</span>
+            <strong>{{ members|selectattr("status", "equalto", "active")|list|length }}</strong>
+        </div>
+        <div>
+            <span>Nonaktif</span>
+            <strong>{{ members|selectattr("status", "equalto", "inactive")|list|length }}</strong>
+        </div>
+    </div>
+
+    <section class="team-card">
+        <div class="team-card-heading">
+            <div>
+                <h2>Daftar Anggota</h2>
+                <p>Daftar pengguna dalam perusahaan Anda.</p>
+            </div>
+        </div>
+
+        {% if members %}
+            <div class="team-table-wrap">
+                <table class="team-table">
+                    <thead>
+                        <tr>
+                            <th>Nama</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member in members %}
+                            <tr>
+                                <td data-label="Nama">
+                                    <strong>{{ member.name }}</strong>
+                                </td>
+                                <td data-label="Email">
+                                    <span class="team-email">{{ member.email }}</span>
+                                </td>
+                                <td data-label="Role">
+                                    <span class="team-role role-{{ member.role }}">
+                                        {{ member.role|upper }}
+                                    </span>
+                                </td>
+                                <td data-label="Status">
+                                    <span class="team-status status-{{ member.status }}">
+                                        {{ member.status|upper }}
+                                    </span>
+                                </td>
+                                <td data-label="Aksi">
+                                    {% if member.role != "owner" and (current_user.role == "owner" or member.role != "admin") %}
+                                        <div class="team-actions">
+                                            <a class="team-edit"
+                                               href="{{ url_for('users.edit', user_id=member.id) }}">
+                                                Edit
+                                            </a>
+
+                                            <form method="POST"
+                                                  action="{{ url_for('users.toggle_status', user_id=member.id) }}"
+                                                  onsubmit="return confirm('Yakin ingin mengubah status anggota ini?')">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button class="team-toggle" type="submit">
+                                                    {{ "Nonaktifkan" if member.status == "active" else "Aktifkan" }}
+                                                </button>
+                                            </form>
+                                        </div>
+                                    {% else %}
+                                        <span class="team-muted">Tidak tersedia</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="team-empty">
+                <h3>Belum ada anggota</h3>
+                <p>Tambahkan anggota perusahaan untuk mulai membagi tugas dan akses.</p>
+                <a class="team-primary" href="{{ url_for('users.create') }}">
+                    Tambah Anggota
+                </a>
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+<style>
+.team-page { color: #172033; }
+.page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+.page-heading h1 { margin: 0 0 6px; }
+.page-heading p, .team-card-heading p {
+    margin: 0;
+    color: #64748b;
+}
+.team-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 16px;
+    background: #10a779;
+    color: white;
+    text-decoration: none;
+    border-radius: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.team-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+.team-summary > div {
+    background: white;
+    border: 1px solid #e5eaf1;
+    border-radius: 13px;
+    padding: 17px;
+}
+.team-summary span {
+    display: block;
+    color: #64748b;
+    font-size: 13px;
+}
+.team-summary strong {
+    display: block;
+    margin-top: 7px;
+    font-size: 25px;
+}
+.team-card {
+    background: white;
+    border: 1px solid #e5eaf1;
+    border-radius: 15px;
+    overflow: hidden;
+}
+.team-card-heading { padding: 20px 20px 15px; }
+.team-card-heading h2 { margin: 0 0 6px; font-size: 18px; }
+.team-table-wrap { width: 100%; overflow-x: auto; }
+.team-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.team-table th, .team-table td {
+    padding: 14px 16px;
+    text-align: left;
+    border-top: 1px solid #edf0f4;
+    vertical-align: middle;
+}
+.team-table th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+.team-email { overflow-wrap: anywhere; color: #475569; }
+.team-role, .team-status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.role-owner, .role-admin { background: #e8efff; color: #3156a3; }
+.role-sales { background: #e7f7ef; color: #08784f; }
+.role-viewer { background: #f1f5f9; color: #475569; }
+.status-active { background: #e7f7ef; color: #08784f; }
+.status-inactive { background: #fff0f0; color: #b42318; }
+.team-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.team-edit, .team-toggle {
+    display: inline-block;
+    border: 0;
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+.team-edit { background: #e8efff; color: #3156a3; }
+.team-toggle { background: #fff0f0; color: #b42318; }
+.team-muted { color: #94a3b8; font-size: 12px; }
+.team-alert {
+    padding: 12px 14px;
+    margin: 10px 0;
+    background: #fff7e6;
+    border: 1px solid #f4dfad;
+    color: #79540b;
+    border-radius: 9px;
+}
+.team-empty { padding: 35px 20px; text-align: center; }
+.team-empty p { color: #64748b; margin-bottom: 18px; }
+@media (max-width: 700px) {
+    .page-heading { align-items: flex-start; flex-direction: column; }
+    .team-summary { gap: 8px; }
+    .team-summary > div { padding: 12px; }
+    .team-summary strong { font-size: 21px; }
+    .team-table thead { display: none; }
+    .team-table, .team-table tbody, .team-table tr,
+    .team-table td { display: block; width: 100%; }
+    .team-table tr { padding: 10px 14px; border-top: 1px solid #edf0f4; }
+    .team-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 7px 0;
+        border: 0;
+        text-align: right;
+    }
+    .team-table td::before {
+        content: attr(data-label);
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 700;
+        text-align: left;
+        flex-shrink: 0;
+    }
+    .team-actions { justify-content: flex-end; }
+}
+@media (max-width: 380px) {
+    .team-summary { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}

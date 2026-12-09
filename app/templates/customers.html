@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Customer CRM - WAM Pro{% endblock %}
+{% block page_heading %}Customer CRM{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Manajemen Pelanggan</h1>
+<p class="page-subtitle">
+    {% if current_user.role == 'super_admin' %}
+    Pemantauan pelanggan seluruh perusahaan.
+    {% else %}
+    Kelola prospek, pelanggan, sumber lead, dan persetujuan komunikasi.
+    {% endif %}
+</p>
+
+<div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+            <div class="stat-label">TOTAL PELANGGAN DITEMUKAN</div>
+            <div class="stat-number">{{ customers|length }}</div>
+        </div>
+        {% if current_user.role != 'super_admin' %}
+        <a class="btn" href="{{ url_for('customers.create') }}">+ Tambah Pelanggan</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="panel">
+    <h3 style="margin-top:0">Cari dan Filter Pelanggan</h3>
+    <form method="GET" action="{{ url_for('customers.index') }}">
+        <div class="form-grid">
+            <div>
+                <label for="q">Nama atau nomor WhatsApp</label>
+                <input id="q" type="text" name="q"
+                       placeholder="Cari nama atau nomor..."
+                       value="{{ search }}">
+            </div>
+            <div>
+                <label for="status">Status pelanggan</label>
+                <select id="status" name="status">
+                    <option value="">Semua Status</option>
+                    <option value="new" {% if selected_status == 'new' %}selected{% endif %}>Lead Baru</option>
+                    <option value="contacted" {% if selected_status == 'contacted' %}selected{% endif %}>Sudah Dihubungi</option>
+                    <option value="follow_up" {% if selected_status == 'follow_up' %}selected{% endif %}>Perlu Follow-up</option>
+                    <option value="converted" {% if selected_status == 'converted' %}selected{% endif %}>Closing</option>
+                    <option value="lost" {% if selected_status == 'lost' %}selected{% endif %}>Tidak Berhasil</option>
+                </select>
+            </div>
+        </div>
+        <div class="actions">
+            <button type="submit">Cari / Filter</button>
+            <a class="btn btn-secondary" href="{{ url_for('customers.index') }}">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3 style="margin:0">Daftar Pelanggan</h3>
+        <span class="stat-label">{{ customers|length }} data</span>
+    </div>
+
+    {% for customer in customers %}
+    <div class="customer-item">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div>
+                <strong style="font-size:15px">{{ customer.name }}</strong>
+                <div class="stat-label" style="margin-top:5px">{{ customer.phone }}</div>
+                {% if current_user.role == 'super_admin' %}
+                <div class="stat-label" style="margin-top:5px">
+                    Perusahaan:
+                    <strong>{{ customer.tenant.company_name if customer.tenant else 'Tenant tidak ditemukan' }}</strong>
+                </div>
+                {% endif %}
+            </div>
+            <span class="status-pill status-{{ customer.status }}">
+                {{ customer.status|replace('_', ' ')|title }}
+            </span>
+        </div>
+
+        <div class="customer-meta">
+            <span>Sumber: <strong>{{ customer.source or '-' }}</strong></span>
+            <span>Persetujuan: <strong>{{ customer.consent_status|title }}</strong></span>
+        </div>
+
+        {% if customer.opted_out %}
+        <div class="flash-message flash-warning">
+            Pelanggan memilih keluar. Jangan kirimi pesan pemasaran.
+        </div>
+        {% endif %}
+
+        {% if current_user.role != 'super_admin' %}
+        <div class="actions">
+            <a class="btn btn-secondary"
+               href="{{ url_for('customers.edit', customer_id=customer.id) }}">Edit</a>
+            <form method="POST"
+                  action="{{ url_for('customers.delete', customer_id=customer.id) }}"
+                  onsubmit="return confirm('Yakin ingin menghapus pelanggan ini?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-danger" type="submit">Hapus</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:35px 10px">
+        <div style="font-size:30px">♙</div>
+        <strong>Belum ada pelanggan</strong>
+        <p class="stat-label">Belum ada data atau tidak ada hasil pencarian.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

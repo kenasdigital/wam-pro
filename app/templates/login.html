@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10243a">
+    <title>Login - WAM Pro Enterprise</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/wampro.css') }}">
+</head>
+<body class="login-page">
+
+<div class="login-card">
+    <div class="login-brand">
+        <div class="brand-icon">W</div>
+        <h1>WAM PRO</h1>
+        <p>WhatsApp Marketing & CRM Enterprise</p>
+    </div>
+
+    <div style="margin-bottom:25px">
+        <h2 style="font-size:21px;margin:0 0 7px">Selamat Datang</h2>
+        <p style="color:#8190a3;font-size:13px;margin:0">
+            Silakan masuk ke akun perusahaan Anda.
+        </p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash-message flash-{{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="email">Email</label>
+        <input
+            id="email"
+            type="email"
+            name="email"
+            placeholder="Masukkan email terdaftar"
+            autocomplete="username"
+            required
+        >
+
+        <label for="password">Password</label>
+        <input
+            id="password"
+            type="password"
+            name="password"
+            placeholder="Masukkan password"
+            autocomplete="current-password"
+            required
+        >
+
+        <button type="submit" style="width:100%;padding:14px;margin-top:8px">
+            MASUK KE WAM PRO →
+        </button>
+    </form>
+
+    <div style="text-align:center;margin-top:23px;font-size:12px;color:#8190a3">
+        Belum punya akun?
+        <a href="{{ url_for('auth.register') }}" style="color:#087d5b;font-weight:700">
+            Daftar perusahaan
+        </a>
+    </div>
+</div>
+
+</body>
+</html>

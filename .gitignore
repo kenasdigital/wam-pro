@@ -1,0 +1,42 @@
+# Environment dan rahasia
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Database dan instance lokal
+instance/
+*.sqlite
+*.sqlite3
+
+# Backup dan log
+backups/
+*.log
+
+# Editor
+.vscode/
+.idea/
+
+# Database dan file rahasia tambahan
+*.db
+*.db-*
+*.dump
+*.sql
+
+# Backup dan file pengembangan lokal
+app_backup*/
+*_backup*.py
+*_sebelum_*.py
+patch_*.py
+buat_superadmin.py
+
+# Cache dan hasil pengujian
+.pytest_cache/
+*.egg-info/
+.coverage
+*.backup

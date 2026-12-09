@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Automation - WAM Pro{% endblock %}
+{% block page_heading %}Follow-up Automation{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+        <h1 class="page-title">Automation Center</h1>
+        <p class="page-subtitle">Pantau jadwal dan tindak lanjut pelanggan.</p>
+    </div>
+    {% if current_user.role in ['owner', 'admin', 'sales'] %}
+    <a class="btn" href="{{ url_for('automation.create') }}">+ Follow-up Baru</a>
+    {% endif %}
+</div>
+
+<section class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-icon">▤</div>
+        <div class="stat-label">SEMUA TUGAS</div>
+        <div class="stat-number">{{ counts.all }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">◷</div>
+        <div class="stat-label">HARI INI</div>
+        <div class="stat-number">{{ counts.today }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">!</div>
+        <div class="stat-label">TERLAMBAT</div>
+        <div class="stat-number">{{ counts.overdue }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">✓</div>
+        <div class="stat-label">SELESAI</div>
+        <div class="stat-number">{{ counts.completed }}</div>
+    </div>
+</section>
+
+<div class="panel">
+    <h3 style="margin-top:0">Filter Jadwal</h3>
+    <div class="filters">
+        <a class="filter-link {% if selected == 'all' %}filter-active{% endif %}" href="{{ url_for('automation.index') }}">Semua</a>
+        <a class="filter-link {% if selected == 'today' %}filter-active{% endif %}" href="{{ url_for('automation.index',status='today') }}">Hari Ini</a>
+        <a class="filter-link {% if selected == 'overdue' %}filter-active{% endif %}" href="{{ url_for('automation.index',status='overdue') }}">Terlambat</a>
+        <a class="filter-link {% if selected == 'pending' %}filter-active{% endif %}" href="{{ url_for('automation.index',status='pending') }}">Pending</a>
+        <a class="filter-link {% if selected == 'in_progress' %}filter-active{% endif %}" href="{{ url_for('automation.index',status='in_progress') }}">Proses</a>
+        <a class="filter-link {% if selected == 'completed' %}filter-active{% endif %}" href="{{ url_for('automation.index',status='completed') }}">Selesai</a>
+    </div>
+</div>
+
+<div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3 style="margin:0">Daftar Follow-up</h3>
+        <span class="stat-label">{{ items|length }} jadwal ditampilkan</span>
+    </div>
+
+    {% for item in items %}
+    <article class="task-card">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+            <div>
+                <h3 style="margin:0 0 8px">{{ item.title }}</h3>
+                <strong>{{ item.customer.name }}</strong>
+                <div class="stat-label" style="margin-top:4px">{{ item.customer.phone }}</div>
+            </div>
+            <span class="status-pill {% if item.status == 'completed' %}status-converted{% elif item.due_at < now and item.status in ['pending','in_progress'] %}status-lost{% elif item.status == 'cancelled' %}status-lost{% else %}status-follow_up{% endif %}">
+                {{ item.status|replace('_', ' ')|title }}
+            </span>
+        </div>
+
+        <div class="customer-meta">
+            <span>Jadwal: <strong>{{ item.due_at.strftime('%d-%m-%Y %H:%M') }}</strong></span>
+            <span>PIC: <strong>{{ item.assigned_user.name }}</strong></span>
+        </div>
+
+        {% if item.due_at < now and item.status in ['pending','in_progress'] %}
+        <div class="flash-message flash-warning" style="margin-top:12px">
+            Jadwal ini sudah melewati waktu yang ditentukan.
+        </div>
+        {% endif %}
+
+        {% if item.notes %}
+        <p class="stat-label" style="line-height:1.6"><strong>Catatan:</strong> {{ item.notes }}</p>
+        {% endif %}
+        {% if item.result %}
+        <p class="stat-label" style="line-height:1.6"><strong>Hasil:</strong> {{ item.result }}</p>
+        {% endif %}
+
+        <div class="actions">
+            {% if current_user.role in ['owner','admin','sales'] %}
+            <a class="btn btn-secondary" href="{{ url_for('automation.edit',followup_id=item.id) }}">Edit / Catatan</a>
+            {% endif %}
+
+            {% if item.customer.consent_status == 'yes' and not item.customer.opted_out %}
+            <a class="btn" href="{{ url_for('automation.open_whatsapp',followup_id=item.id) }}">Buka WhatsApp</a>
+            {% endif %}
+
+            {% if item.status not in ['completed','cancelled'] and current_user.role in ['owner','admin','sales'] %}
+            <form method="POST" action="{{ url_for('automation.complete',followup_id=item.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Tandai Selesai</button>
+            </form>
+            {% endif %}
+
+            {% if current_user.role in ['owner','admin'] %}
+            <form method="POST"
+                  action="{{ url_for('automation.delete',followup_id=item.id) }}"
+                  onsubmit="return confirm('Hapus jadwal ini?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-danger" type="submit">Hapus</button>
+            </form>
+            {% endif %}
+        </div>
+    </article>
+    {% else %}
+    <div style="text-align:center;padding:35px 10px">
+        <div style="font-size:30px">◷</div>
+        <strong>Tidak ada jadwal follow-up</strong>
+        <p class="stat-label">Coba pilih filter lain atau buat jadwal baru.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+
+{% block title %}Subscription & Billing - WAM Pro{% endblock %}
+
+{% block content %}
+<div class="billing-page">
+    <div class="billing-heading">
+        <div>
+            <h1>Subscription & Billing</h1>
+            <p>Kelola paket langganan, masa aktif, dan tagihan perusahaan.</p>
+        </div>
+        <a class="billing-back" href="{{ url_for('superadmin.index') }}">
+            ← Super Admin
+        </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="billing-alert">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="billing-card">
+        <div class="billing-section-heading">
+            <div>
+                <h2>Langganan Perusahaan</h2>
+                <p>Atur paket, harga, status, dan tanggal berakhir.</p>
+            </div>
+            <span class="billing-count">{{ tenants|length }} perusahaan</span>
+        </div>
+
+        {% if tenants %}
+            <div class="billing-table-wrap">
+                <table class="billing-table">
+                    <thead>
+                        <tr>
+                            <th>Perusahaan</th>
+                            <th>Konfigurasi Langganan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tenant in tenants %}
+                            <tr>
+                                <td data-label="Perusahaan">
+                                    <strong>{{ tenant.company_name }}</strong>
+                                    <small>{{ tenant.email }}</small>
+                                    <span class="billing-plan">{{ tenant.plan|upper }}</span>
+                                </td>
+                                <td data-label="Konfigurasi">
+                                    <form method="POST"
+                                          action="{{ url_for('superadmin.save_subscription', tenant_id=tenant.id) }}"
+                                          class="billing-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                        <div class="billing-fields">
+                                            <label>
+                                                Paket
+                                                <select name="plan">
+                                                    <option value="starter" {% if tenant.plan == 'starter' %}selected{% endif %}>Starter</option>
+                                                    <option value="business" {% if tenant.plan == 'business' %}selected{% endif %}>Business</option>
+                                                    <option value="enterprise" {% if tenant.plan == 'enterprise' %}selected{% endif %}>Enterprise</option>
+                                                </select>
+                                            </label>
+
+                                            <label>
+                                                Harga per bulan (Rp)
+                                                <input type="number" name="monthly_price" min="0"
+                                                       value="{% for item in subscriptions %}{% if item.tenant_id == tenant.id %}{{ item.monthly_price }}{% endif %}{% endfor %}"
+                                                       placeholder="Contoh: 150000" required>
+                                            </label>
+
+                                            <label>
+                                                Status
+                                                <select name="status">
+                                                    {% for st in ['active','pending','expired','cancelled'] %}
+                                                        <option value="{{ st }}"
+                                                            {% for item in subscriptions %}
+                                                                {% if item.tenant_id == tenant.id and item.status == st %}selected{% endif %}
+                                                            {% endfor %}>
+                                                            {{ st|capitalize }}
+                                                        </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </label>
+
+                                            <label>
+                                                Berakhir
+                                                <input type="date" name="ends_at"
+                                                       value="{% for item in subscriptions %}{% if item.tenant_id == tenant.id and item.ends_at %}{{ item.ends_at.strftime('%Y-%m-%d') }}{% endif %}{% endfor %}">
+                                            </label>
+                                        </div>
+
+                                        <button class="billing-button" type="submit">
+                                            Simpan Langganan
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="billing-empty">Belum ada perusahaan terdaftar.</div>
+        {% endif %}
+    </section>
+
+    <section class="billing-card">
+        <div class="billing-section-heading">
+            <div>
+                <h2>Buat Invoice Baru</h2>
+                <p>Buat tagihan untuk periode langganan perusahaan.</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('superadmin.create_invoice') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="billing-fields">
+                <label>
+                    Perusahaan
+                    <select name="tenant_id" required>
+                        <option value="">Pilih perusahaan</option>
+                        {% for tenant in tenants %}
+                            <option value="{{ tenant.id }}">{{ tenant.company_name }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <label>
+                    Paket
+                    <select name="plan" required>
+                        <option value="starter">Starter</option>
+                        <option value="business">Business</option>
+                        <option value="enterprise">Enterprise</option>
+                    </select>
+                </label>
+
+                <label>
+                    Nominal (Rp)
+                    <input type="number" name="amount" min="1" required placeholder="Contoh: 150000">
+                </label>
+
+                <label>
+                    Mulai periode
+                    <input type="date" name="period_start" required>
+                </label>
+
+                <label>
+                    Akhir periode
+                    <input type="date" name="period_end" required>
+                </label>
+            </div>
+
+            <button class="billing-button" type="submit">Buat Invoice</button>
+        </form>
+        <div class="billing-note">
+            Invoice dibuat dengan status pending. Pembayaran dan aktivasi langganan
+            masih dikonfirmasi secara manual oleh Super Admin.
+        </div>
+    </section>
+
+    <section class="billing-card">
+        <div class="billing-section-heading">
+            <div>
+                <h2>Riwayat Invoice</h2>
+                <p>Maksimal 100 invoice terbaru ditampilkan.</p>
+            </div>
+            <span class="billing-count">{{ invoices|length }} invoice</span>
+        </div>
+
+        <div class="billing-table-wrap">
+            <table class="billing-table">
+                <thead>
+                    <tr>
+                        <th>Nomor Invoice</th>
+                        <th>Perusahaan</th>
+                        <th>Paket</th>
+                        <th>Nominal</th>
+                        <th>Status</th>
+                        <th>Tanggal</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for invoice in invoices %}
+                        <tr>
+                            <td data-label="Nomor Invoice">
+                                <strong>{{ invoice.invoice_no }}</strong>
+                            </td>
+                            <td data-label="Perusahaan">
+                                {% set invoice_tenant = namespace(name='Tenant #' ~ invoice.tenant_id) %}
+                                {% for tenant in tenants %}
+                                    {% if tenant.id == invoice.tenant_id %}
+                                        {% set invoice_tenant.name = tenant.company_name %}
+                                    {% endif %}
+                                {% endfor %}
+                                {{ invoice_tenant.name }}
+                            </td>
+                            <td data-label="Paket">{{ invoice.plan|capitalize }}</td>
+                            <td data-label="Nominal">
+                                Rp {{ "{:,.0f}".format(invoice.amount) }}
+                            </td>
+                            <td data-label="Status">
+                                <span class="invoice-status invoice-{{ invoice.status }}">
+                                    {{ invoice.status|upper }}
+                                </span>
+                            </td>
+                            <td data-label="Tanggal">
+                                {{ invoice.issued_at.strftime('%d-%m-%Y') if invoice.issued_at else '-' }}
+                            </td>
+                            <td data-label="Aksi">
+                                {% if invoice.status == 'pending' %}
+                                    <form method="POST"
+                                          action="{{ url_for('superadmin.mark_invoice_paid', invoice_id=invoice.id) }}"
+                                          onsubmit="return confirm('Konfirmasi invoice ini sudah dibayar?')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="billing-button billing-paid" type="submit">
+                                            Konfirmasi Lunas
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="billing-muted">Selesai</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="billing-empty">Belum ada invoice.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<style>
+.billing-page { color: #172033; }
+.billing-heading, .billing-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+.billing-heading { margin-bottom: 22px; }
+.billing-heading h1 { margin: 0 0 6px; }
+.billing-heading p, .billing-section-heading p {
+    color: #64748b;
+    margin: 0;
+}
+.billing-back {
+    color: #087f5b;
+    text-decoration: none;
+    font-weight: 700;
+}
+.billing-card {
+    background: white;
+    border: 1px solid #e5eaf1;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+.billing-section-heading { margin-bottom: 18px; }
+.billing-section-heading h2 { margin: 0 0 6px; font-size: 18px; }
+.billing-count {
+    background: #eef5f3;
+    color: #087f5b;
+    border-radius: 20px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.billing-table-wrap { overflow-x: auto; width: 100%; }
+.billing-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.billing-table th, .billing-table td {
+    padding: 13px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #edf0f4;
+}
+.billing-table th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+.billing-table td small {
+    display: block;
+    color: #64748b;
+    margin: 5px 0;
+    overflow-wrap: anywhere;
+}
+.billing-plan, .invoice-status {
+    display: inline-block;
+    padding: 5px 8px;
+    border-radius: 20px;
+    background: #eef5f3;
+    color: #087f5b;
+    font-size: 11px;
+    font-weight: 700;
+}
+.billing-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+    margin-bottom: 15px;
+}
+.billing-fields label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+}
+.billing-fields input, .billing-fields select {
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 11px;
+    margin-top: 7px;
+    border: 1px solid #d7dee8;
+    border-radius: 8px;
+    background: white;
+    color: #172033;
+}
+.billing-button {
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #10a779;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+.billing-paid { background: #17324d; }
+.invoice-pending { background: #fff5dc; color: #946200; }
+.invoice-paid { background: #e7f7ef; color: #08784f; }
+.invoice-expired, .invoice-cancelled { background: #fff0f0; color: #b42318; }
+.billing-note, .billing-alert {
+    padding: 12px 14px;
+    margin-top: 14px;
+    border-radius: 9px;
+    background: #fff7e6;
+    color: #79540b;
+    border: 1px solid #f4dfad;
+    font-size: 13px;
+}
+.billing-alert { margin: 10px 0 18px; }
+.billing-empty { padding: 22px; color: #64748b; text-align: center; }
+.billing-muted { color: #94a3b8; font-size: 12px; }
+@media (max-width: 700px) {
+    .billing-heading { align-items: flex-start; flex-direction: column; }
+    .billing-card { padding: 15px; }
+    .billing-table thead { display: none; }
+    .billing-table, .billing-table tbody, .billing-table tr,
+    .billing-table td { display: block; width: 100%; }
+    .billing-table tr { padding: 10px 0; border-bottom: 1px solid #e5eaf1; }
+    .billing-table td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 2px;
+        border: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+    .billing-table td::before {
+        content: attr(data-label);
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 700;
+        text-align: left;
+        flex-shrink: 0;
+    }
+    .billing-section-heading { align-items: flex-start; flex-direction: column; }
+}
+</style>
+{% endblock %}

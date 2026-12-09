@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registrasi WAM Pro</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #edf3f0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 430px;
+            margin: 35px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+        }
+        h2 { color: #126b4b; }
+        input {
+            width: 100%;
+            padding: 13px;
+            margin: 7px 0 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            background: #13845b;
+            color: white;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        a { color: #13845b; }
+        .message { padding: 10px; background: #fef2f2; margin: 8px 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>WAM PRO</h2>
+    <p>Registrasi perusahaan baru</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="message">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label>Nama Perusahaan</label>
+        <input name="company_name" required maxlength="150"
+               placeholder="Contoh: PT Digital Nusantara">
+
+        <label>Nama Pemilik</label>
+        <input name="name" required maxlength="120"
+               placeholder="Nama lengkap">
+
+        <label>Email</label>
+        <input type="email" name="email" required
+               placeholder="email@perusahaan.com">
+
+        <label>Password</label>
+        <input type="password" name="password" required minlength="10"
+               placeholder="Minimal 10 karakter">
+
+        <label>Konfirmasi Password</label>
+        <input type="password" name="confirm_password" required minlength="10"
+               placeholder="Ulangi password">
+
+        <button type="submit">DAFTARKAN PERUSAHAAN</button>
+    </form>
+
+    <p>Sudah punya akun? <a href="/login">Login di sini</a></p>
+</div>
+</body>
+</html>

@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} - WAM Pro{% endblock %}
+
+{% block content %}
+<div class="user-form-page">
+    <div class="user-form-heading">
+        <h1>{{ page_title }}</h1>
+        <p>Atur identitas akun dan hak akses anggota perusahaan.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="user-form-alert">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="user-form-card">
+        <a class="user-back" href="{{ url_for('users.index') }}">
+            ← Kembali ke Anggota
+        </a>
+
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="user-field">
+                <label for="name">Nama Lengkap</label>
+                <input
+                    id="name"
+                    name="name"
+                    type="text"
+                    required
+                    maxlength="120"
+                    autocomplete="name"
+                    value="{{ member.name if member else '' }}"
+                    placeholder="Masukkan nama lengkap"
+                >
+            </div>
+
+            <div class="user-field">
+                <label for="email">Alamat Email</label>
+                <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    required
+                    maxlength="150"
+                    autocomplete="email"
+                    value="{{ member.email if member else '' }}"
+                    placeholder="nama@perusahaan.com"
+                >
+            </div>
+
+            <div class="user-field">
+                <label for="password">
+                    Password
+                    {% if member %}<span>(Kosongkan jika tidak diubah)</span>{% endif %}
+                </label>
+                <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    minlength="10"
+                    autocomplete="new-password"
+                    {% if not member %}required{% endif %}
+                    placeholder="{% if member %}Masukkan password baru jika ingin mengganti{% else %}Minimal 10 karakter{% endif %}"
+                >
+                <small>Password minimal 10 karakter.</small>
+            </div>
+
+            <div class="user-field">
+                <label for="role">Hak Akses (Role)</label>
+                <select id="role" name="role">
+                    {% if current_user.role == "owner" %}
+                        <option value="admin" {% if member and member.role == "admin" %}selected{% endif %}>
+                            Admin
+                        </option>
+                    {% endif %}
+                    <option value="sales" {% if not member or member.role == "sales" %}selected{% endif %}>
+                        Sales
+                    </option>
+                    <option value="viewer" {% if member and member.role == "viewer" %}selected{% endif %}>
+                        Viewer
+                    </option>
+                </select>
+                <small>
+                    {% if current_user.role == "owner" %}
+                        Owner dapat memberikan akses Admin, Sales, atau Viewer.
+                    {% else %}
+                        Admin hanya dapat mengatur akses Sales dan Viewer.
+                    {% endif %}
+                </small>
+            </div>
+
+            <div class="user-role-info">
+                <strong>Ringkasan hak akses</strong>
+                <ul>
+                    <li><b>Admin:</b> mengelola operasional dan anggota sesuai batas kewenangan.</li>
+                    <li><b>Sales:</b> mengelola aktivitas CRM dan kampanye pemasaran.</li>
+                    <li><b>Viewer:</b> melihat informasi yang diizinkan tanpa mengubah data.</li>
+                </ul>
+            </div>
+
+            <button class="user-save" type="submit">
+                Simpan Anggota
+            </button>
+        </form>
+    </section>
+</div>
+
+<style>
+.user-form-page { max-width: 760px; margin: 0 auto; }
+.user-form-heading { margin-bottom: 20px; }
+.user-form-heading h1 { margin: 0 0 6px; }
+.user-form-heading p { color: #64748b; margin: 0; }
+.user-form-card {
+    background: #fff;
+    border: 1px solid #e5eaf1;
+    border-radius: 15px;
+    padding: 24px;
+    box-shadow: 0 5px 20px rgba(15, 35, 60, .04);
+}
+.user-back {
+    display: inline-block;
+    color: #087f5b;
+    text-decoration: none;
+    font-weight: 700;
+    margin-bottom: 22px;
+}
+.user-field { margin-bottom: 18px; }
+.user-field label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 7px;
+}
+.user-field label span {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 400;
+}
+.user-field input, .user-field select {
+    display: block;
+    width: 100%;
+    min-height: 45px;
+    padding: 11px 13px;
+    border: 1px solid #d7dee8;
+    border-radius: 9px;
+    background: #fff;
+    color: #172033;
+}
+.user-field input:focus, .user-field select:focus {
+    outline: 2px solid rgba(16, 167, 121, .18);
+    border-color: #10a779;
+}
+.user-field small {
+    display: block;
+    margin-top: 7px;
+    color: #64748b;
+    line-height: 1.5;
+}
+.user-role-info {
+    background: #f4f8fc;
+    border: 1px solid #e3ebf3;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 20px 0;
+    font-size: 13px;
+}
+.user-role-info ul {
+    padding-left: 19px;
+    margin-bottom: 0;
+    line-height: 1.8;
+}
+.user-save {
+    width: 100%;
+    min-height: 46px;
+    border: 0;
+    border-radius: 9px;
+    background: #10a779;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+.user-form-alert {
+    padding: 12px 14px;
+    margin: 10px 0;
+    background: #fff7e6;
+    border: 1px solid #f4dfad;
+    color: #79540b;
+    border-radius: 9px;
+}
+@media (max-width: 600px) {
+    .user-form-card { padding: 17px; }
+}
+</style>
+{% endblock %}

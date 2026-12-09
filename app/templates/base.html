@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10243a">
+    <title>{% block title %}WAM Pro Enterprise{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/wampro.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" href="{{ url_for('index') }}">
+            <span class="brand-icon">W</span>
+            <span>
+                <strong>WAM PRO</strong>
+                <small>Enterprise Platform</small>
+            </span>
+        </a>
+
+        {% if current_user.is_authenticated and current_user.role == 'super_admin' %}
+        <div class="nav-caption">MONITORING</div>
+        <nav class="nav-menu">
+            <a href="{{ url_for('customers.index') }}" class="nav-link">
+                <span>♙</span> Customer CRM
+            </a>
+            <a href="{{ url_for('campaigns.index') }}" class="nav-link">
+                <span>◉</span> Campaign
+            </a>
+        </nav>
+
+        <div class="nav-caption">SUPER ADMIN</div>
+        <nav class="nav-menu">
+            <a href="{{ url_for('superadmin.index') }}" class="nav-link">
+                <span>⚙</span> Kelola Perusahaan
+            </a>
+            <a href="{{ url_for('superadmin.billing') }}" class="nav-link">
+                <span>▤</span> Billing
+            </a>
+        </nav>
+
+        {% elif current_user.is_authenticated and current_user.role in ['owner', 'admin', 'sales', 'viewer'] %}
+        <div class="nav-caption">WORKSPACE</div>
+        <nav class="nav-menu">
+            <a href="{{ url_for('index') }}" class="nav-link">
+                <span>▦</span> Dashboard
+            </a>
+            <a href="{{ url_for('customers.index') }}" class="nav-link">
+                <span>♙</span> Customer CRM
+            </a>
+            <a href="{{ url_for('campaigns.index') }}" class="nav-link">
+                <span>◉</span> Campaign
+            </a>
+
+            {% if current_user.role in ['owner', 'admin', 'sales'] %}
+            <a href="{{ url_for('automation.index') }}" class="nav-link">
+                <span>◷</span> Automation
+            </a>
+            {% endif %}
+
+            <a href="{{ url_for('analytics_page') }}" class="nav-link">
+                <span>▥</span> Analytics
+            </a>
+        </nav>
+
+        {% if current_user.role in ['owner', 'admin'] %}
+        <div class="nav-caption">MANAGEMENT</div>
+        <nav class="nav-menu">
+            <a href="{{ url_for('users.index') }}" class="nav-link">
+                <span>♧</span> User Management
+            </a>
+            <a href="{{ url_for('whatsapp.settings') }}" class="nav-link">
+                <span>✉</span> WhatsApp Settings
+            </a>
+        </nav>
+        {% endif %}
+        {% endif %}
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-plan">
+                <span class="plan-dot"></span>
+                <div>
+                    <strong>WAM Pro</strong>
+                    <small>Business Workspace</small>
+                </div>
+            </div>
+            <form action="{{ url_for('auth.logout') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="logout-button" type="submit">↪ Keluar</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <header class="topbar">
+            <div>
+                <div class="topbar-label">WORKSPACE / WAM PRO</div>
+                <div class="topbar-title">{% block page_heading %}Dashboard{% endblock %}</div>
+            </div>
+            <div class="profile">
+                <div class="profile-avatar">
+                    {{ (current_user.name or 'U')[0]|upper }}
+                </div>
+                <div class="profile-info">
+                    <strong>{{ current_user.name }}</strong>
+                    <small>{{ current_user.role|replace('_', ' ')|title }}</small>
+                </div>
+            </div>
+        </header>
+
+        <section class="page-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </section>
+
+        <footer class="app-footer">
+            WAM Pro Enterprise · WhatsApp Marketing & CRM
+        </footer>
+    </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

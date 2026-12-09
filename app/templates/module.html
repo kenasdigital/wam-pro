@@ -1,0 +1,60 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ module.title }} - WAM Pro</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #172033;
+            padding: 20px;
+        }
+        .container {
+            max-width: 700px;
+            margin: 50px auto;
+        }
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+        }
+        .status {
+            display: inline-block;
+            background: #fff3cd;
+            color: #856404;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+        a {
+            display: inline-block;
+            margin-top: 20px;
+            background: #087f5b;
+            color: white;
+            text-decoration: none;
+            padding: 12px 18px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <h1>{{ module.title }}</h1>
+        <p>{{ module.description }}</p>
+
+        <span class="status">{{ module.status }}</span>
+
+        <p>
+            Modul ini sudah memiliki halaman navigasi.
+            Fungsi operasionalnya akan dibangun pada tahap berikutnya.
+        </p>
+
+        <a href="{{ url_for('index') }}">Kembali ke Dashboard</a>
+    </div>
+</div>
+</body>
+</html>

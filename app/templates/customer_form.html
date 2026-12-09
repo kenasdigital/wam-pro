@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} - WAM Pro{% endblock %}
+{% block page_heading %}Customer CRM{% endblock %}
+
+{% block content %}
+<div style="max-width:720px;margin:auto">
+    <h1 class="page-title">{{ page_title }}</h1>
+    <p class="page-subtitle">Lengkapi informasi pelanggan dengan benar.</p>
+
+    <div class="panel">
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label for="name">Nama pelanggan</label>
+            <input id="name" name="name" maxlength="150" required
+                   placeholder="Nama lengkap pelanggan"
+                   value="{{ customer.name if customer else '' }}">
+
+            <label for="phone">Nomor WhatsApp</label>
+            <input id="phone" name="phone" required maxlength="20"
+                   inputmode="tel" placeholder="628123456789"
+                   value="{{ customer.phone if customer else '' }}">
+
+            <label for="source">Sumber lead</label>
+            {% set source = customer.source if customer else '' %}
+            <select id="source" name="source">
+                {% for item in ['WhatsApp', 'Facebook', 'Instagram', 'Website', 'Referral', 'Lainnya'] %}
+                <option value="{{ item }}" {% if source == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="status">Status pelanggan</label>
+            {% set current_status = customer.status if customer else 'new' %}
+            <select id="status" name="status">
+                <option value="new" {% if current_status == 'new' %}selected{% endif %}>Lead Baru</option>
+                <option value="contacted" {% if current_status == 'contacted' %}selected{% endif %}>Sudah Dihubungi</option>
+                <option value="follow_up" {% if current_status == 'follow_up' %}selected{% endif %}>Perlu Follow-up</option>
+                <option value="converted" {% if current_status == 'converted' %}selected{% endif %}>Berhasil / Closing</option>
+                <option value="lost" {% if current_status == 'lost' %}selected{% endif %}>Tidak Berhasil</option>
+            </select>
+
+            <label for="consent_status">Persetujuan pesan WhatsApp</label>
+            {% set consent = customer.consent_status if customer else 'unknown' %}
+            <select id="consent_status" name="consent_status">
+                <option value="unknown" {% if consent == 'unknown' %}selected{% endif %}>Belum diketahui</option>
+                <option value="yes" {% if consent == 'yes' %}selected{% endif %}>Sudah menyetujui</option>
+                <option value="no" {% if consent == 'no' %}selected{% endif %}>Tidak menyetujui / memilih keluar</option>
+            </select>
+
+            <div class="flash-message flash-warning">
+                Hanya tandai "Sudah menyetujui" jika pelanggan benar-benar memberikan persetujuan menerima pesan pemasaran.
+            </div>
+
+            <div class="actions">
+                <button type="submit">Simpan Data</button>
+                <a class="btn btn-secondary" href="{{ url_for('customers.index') }}">Kembali</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

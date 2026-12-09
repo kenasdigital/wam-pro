@@ -1,0 +1,50 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }} - WAM Pro</title>
+    <style>
+        body { font-family: Arial; background: #f1f5f9; padding: 16px; }
+        .card { max-width: 650px; margin: 30px auto; background: white; padding: 22px; border-radius: 12px; }
+        input, textarea, button { box-sizing: border-box; width: 100%; padding: 12px; margin: 8px 0 16px; border: 1px solid #ddd; border-radius: 7px; }
+        textarea { min-height: 180px; }
+        button { background: #087f5b; color: white; border: 0; font-weight: bold; }
+        a { color: #087f5b; }
+        .notice { background: #fff3cd; padding: 12px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>{{ page_title }}</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label>Nama Campaign</label>
+        <input name="name" maxlength="150" required
+               value="{{ campaign.name if campaign else '' }}"
+               placeholder="Contoh: Promo Akhir Tahun">
+
+        <label>Isi Pesan</label>
+        <textarea name="message" maxlength="4000" required
+          placeholder="Tuliskan isi pesan campaign...">{{ campaign.message if campaign else '' }}</textarea>
+
+        <div class="notice">
+            Campaign disimpan sebagai draft. Belum ada pesan yang dikirim.
+        </div>
+
+        <button type="submit">Simpan Campaign</button>
+    </form>
+
+    <a href="{{ url_for('campaigns.index') }}">Kembali ke Campaign</a>
+</div>
+</body>
+</html>

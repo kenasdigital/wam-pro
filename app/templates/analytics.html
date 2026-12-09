@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - WAM Pro Enterprise{% endblock %}
+{% block page_heading %}Business Analytics{% endblock %}
+
+{% block content %}
+
+<div class="analytics-heading">
+    <div>
+        <h2 class="page-title">Laporan Perusahaan</h2>
+        <p class="page-subtitle">
+            Pantau aktivitas pelanggan, campaign, dan performa pemasaran perusahaan.
+        </p>
+    </div>
+    <div class="analytics-live">
+        <span class="analytics-live-dot"></span>
+        Data saat ini
+    </div>
+</div>
+
+<div class="analytics-grid">
+
+    <div class="analytics-card">
+        <div class="analytics-card-top">
+            <span class="analytics-icon icon-customers">♙</span>
+            <span class="analytics-caption">CRM</span>
+        </div>
+        <div class="analytics-value">{{ total_customers }}</div>
+        <div class="analytics-label">Total Customer</div>
+        <div class="analytics-description">Seluruh kontak perusahaan</div>
+    </div>
+
+    <div class="analytics-card">
+        <div class="analytics-card-top">
+            <span class="analytics-icon icon-campaign">◉</span>
+            <span class="analytics-caption">Marketing</span>
+        </div>
+        <div class="analytics-value">{{ total_campaigns }}</div>
+        <div class="analytics-label">Total Campaign</div>
+        <div class="analytics-description">Campaign yang telah dibuat</div>
+    </div>
+
+    <div class="analytics-card">
+        <div class="analytics-card-top">
+            <span class="analytics-icon icon-sent">✓</span>
+            <span class="analytics-caption">Manual</span>
+        </div>
+        <div class="analytics-value">{{ sent_count }}</div>
+        <div class="analytics-label">Tercatat Terkirim</div>
+        <div class="analytics-description">Dikonfirmasi oleh pengguna</div>
+    </div>
+
+    <div class="analytics-card">
+        <div class="analytics-card-top">
+            <span class="analytics-icon icon-pending">◷</span>
+            <span class="analytics-caption">Queue</span>
+        </div>
+        <div class="analytics-value">{{ pending_count }}</div>
+        <div class="analytics-label">Antrean Pending</div>
+        <div class="analytics-description">Menunggu diproses</div>
+    </div>
+
+    <div class="analytics-card">
+        <div class="analytics-card-top">
+            <span class="analytics-icon icon-opened">↗</span>
+            <span class="analytics-caption">WhatsApp</span>
+        </div>
+        <div class="analytics-value">{{ opened_count }}</div>
+        <div class="analytics-label">Chat Dibuka</div>
+        <div class="analytics-description">Tautan WhatsApp telah dibuka</div>
+    </div>
+
+    <div class="analytics-card">
+        <div class="analytics-card-top">
+            <span class="analytics-icon icon-skipped">—</span>
+            <span class="analytics-caption">Queue</span>
+        </div>
+        <div class="analytics-value">{{ skipped_count }}</div>
+        <div class="analytics-label">Dilewati</div>
+        <div class="analytics-description">Penerima yang dilewati</div>
+    </div>
+
+    <div class="analytics-card">
+        <div class="analytics-card-top">
+            <span class="analytics-icon icon-eligible">✓</span>
+            <span class="analytics-caption">Consent</span>
+        </div>
+        <div class="analytics-value">{{ eligible_count }}</div>
+        <div class="analytics-label">Kontak Eligible</div>
+        <div class="analytics-description">Setuju promosi dan belum opt-out</div>
+    </div>
+
+</div>
+
+{% set total_status = sent_count + pending_count + opened_count + skipped_count %}
+
+<div class="analytics-panels">
+
+    <div class="panel analytics-panel">
+        <div class="analytics-panel-heading">
+            <div>
+                <h3>Distribusi Status Campaign</h3>
+                <p class="muted">Perbandingan status seluruh penerima campaign.</p>
+            </div>
+            <span class="analytics-tag">CRM DATA</span>
+        </div>
+
+        <div class="analytics-total">
+            <strong>{{ total_status }}</strong>
+            <span>Total penerima tercatat</span>
+        </div>
+
+        <div class="analytics-bar-list">
+
+            <div class="analytics-bar-item">
+                <div class="analytics-bar-label">
+                    <span><i class="bar-dot dot-sent"></i>Terkirim manual</span>
+                    <strong>{{ sent_count }}</strong>
+                </div>
+                <div class="analytics-track">
+                    <div class="analytics-fill fill-sent"
+                         style="width: {{ (sent_count / total_status * 100)|round(1) if total_status else 0 }}%">
+                    </div>
+                </div>
+            </div>
+
+            <div class="analytics-bar-item">
+                <div class="analytics-bar-label">
+                    <span><i class="bar-dot dot-pending"></i>Pending</span>
+                    <strong>{{ pending_count }}</strong>
+                </div>
+                <div class="analytics-track">
+                    <div class="analytics-fill fill-pending"
+                         style="width: {{ (pending_count / total_status * 100)|round(1) if total_status else 0 }}%">
+                    </div>
+                </div>
+            </div>
+
+            <div class="analytics-bar-item">
+                <div class="analytics-bar-label">
+                    <span><i class="bar-dot dot-opened"></i>Chat dibuka</span>
+                    <strong>{{ opened_count }}</strong>
+                </div>
+                <div class="analytics-track">
+                    <div class="analytics-fill fill-opened"
+                         style="width: {{ (opened_count / total_status * 100)|round(1) if total_status else 0 }}%">
+                    </div>
+                </div>
+            </div>
+
+            <div class="analytics-bar-item">
+                <div class="analytics-bar-label">
+                    <span><i class="bar-dot dot-skipped"></i>Dilewati</span>
+                    <strong>{{ skipped_count }}</strong>
+                </div>
+                <div class="analytics-track">
+                    <div class="analytics-fill fill-skipped"
+                         style="width: {{ (skipped_count / total_status * 100)|round(1) if total_status else 0 }}%">
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="panel analytics-panel">
+        <div class="analytics-panel-heading">
+            <div>
+                <h3>Kualitas Database CRM</h3>
+                <p class="muted">Ringkasan kesiapan kontak untuk promosi.</p>
+            </div>
+        </div>
+
+        <div class="crm-summary">
+            <div class="crm-summary-number">{{ total_customers }}</div>
+            <div class="crm-summary-label">Total kontak CRM</div>
+        </div>
+
+        <div class="crm-eligible-row">
+            <div>
+                <strong>{{ eligible_count }}</strong>
+                <span>Kontak eligible</span>
+            </div>
+            <span class="crm-check">✓</span>
+        </div>
+
+        <div class="crm-progress">
+            <div style="width: {{ (eligible_count / total_customers * 100)|round(1) if total_customers else 0 }}%"></div>
+        </div>
+
+        <p class="muted analytics-footnote">
+            Kontak eligible adalah pelanggan yang memiliki persetujuan
+            promosi aktif dan belum memilih keluar.
+        </p>
+    </div>
+
+</div>
+
+<div class="panel analytics-note">
+    <div class="analytics-note-icon">i</div>
+    <div>
+        <strong>Informasi akurasi laporan</strong>
+        <p>
+            Angka terkirim merupakan jumlah penerima yang ditandai terkirim
+            secara manual oleh pengguna WAM Pro. Sistem belum menerima
+            status terkirim atau terbaca secara otomatis dari WhatsApp.
+            Data ini merupakan ringkasan catatan aplikasi, bukan bukti
+            delivery dari WhatsApp.
+        </p>
+    </div>
+</div>
+
+{% endblock %}

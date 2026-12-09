@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - WAM Pro{% endblock %}
+{% block page_heading %}Dashboard Overview{% endblock %}
+
+{% block content %}
+<div class="welcome-section">
+    <h1 class="page-title">Selamat datang, {{ user.name }} 👋</h1>
+    <p class="page-subtitle">
+        Pantau aktivitas pemasaran dan hubungan pelanggan perusahaan Anda.
+    </p>
+</div>
+
+<div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap">
+    <div>
+        <div class="stat-label">PERUSAHAAN AKTIF</div>
+        <h3 style="margin:7px 0 3px">
+            {{ user.tenant.company_name if user.tenant else 'WAM Pro Super Admin' }}
+        </h3>
+        <span class="stat-label">Role: {{ user.role|replace('_', ' ')|title }}</span>
+    </div>
+    <span class="badge-enterprise">✦ WAM PRO ENTERPRISE</span>
+</div>
+
+<section class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-icon">♙</div>
+        <div class="stat-label">TOTAL CUSTOMER</div>
+        <div class="stat-number">{{ customer_count }}</div>
+        <div class="stat-label">Data pelanggan CRM</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">◉</div>
+        <div class="stat-label">TOTAL CAMPAIGN</div>
+        <div class="stat-number">{{ campaign_count }}</div>
+        <div class="stat-label">Kampanye pemasaran</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">✉</div>
+        <div class="stat-label">PESAN TERKIRIM</div>
+        <div class="stat-number">{{ sent_count }}</div>
+        <div class="stat-label">Berdasarkan data aplikasi</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">✓</div>
+        <div class="stat-label">KONTAK SIAP DIHUBUNGI</div>
+        <div class="stat-number">{{ eligible_count }}</div>
+        <div class="stat-label">Kontak dengan persetujuan promosi</div>
+    </div>
+</section>
+
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:28px 0 15px">
+    <div>
+        <h2 style="font-size:18px;margin:0 0 5px">Akses Cepat</h2>
+        <p class="stat-label" style="margin:0">Pilih modul untuk mulai bekerja</p>
+    </div>
+</div>
+
+<section class="menu-grid">
+    <a class="menu-card" href="{{ url_for('customers.index') }}">
+        <div class="menu-icon">♙</div>
+        <strong>Customer CRM</strong>
+        <small>Kelola data pelanggan, nomor telepon, dan status persetujuan.</small>
+    </a>
+
+    <a class="menu-card" href="{{ url_for('campaigns.index') }}">
+        <div class="menu-icon">◉</div>
+        <strong>WhatsApp Campaign</strong>
+        <small>Buat kampanye dan kelola antrean pesan pemasaran.</small>
+    </a>
+
+    <a class="menu-card" href="{{ url_for('automation.index') }}">
+        <div class="menu-icon">◷</div>
+        <strong>Follow-up Automation</strong>
+        <small>Atur jadwal tindak lanjut pelanggan.</small>
+    </a>
+
+    <a class="menu-card" href="{{ url_for('analytics_page') }}">
+        <div class="menu-icon">▥</div>
+        <strong>Analytics</strong>
+        <small>Pantau laporan dan performa pemasaran.</small>
+    </a>
+
+    {% if user.role in ['owner', 'admin'] %}
+    <a class="menu-card" href="{{ url_for('users.index') }}">
+        <div class="menu-icon">♧</div>
+        <strong>User Management</strong>
+        <small>Kelola anggota tim dan hak akses pengguna.</small>
+    </a>
+
+    <a class="menu-card" href="{{ url_for('whatsapp.settings') }}">
+        <div class="menu-icon">✉</div>
+        <strong>WhatsApp Settings</strong>
+        <small>Periksa konfigurasi integrasi WhatsApp.</small>
+    </a>
+    {% endif %}
+
+    {% if user.role == 'super_admin' %}
+    <a class="menu-card" href="{{ url_for('superadmin.index') }}">
+        <div class="menu-icon">⚙</div>
+        <strong>Super Admin</strong>
+        <small>Kelola tenant dan perusahaan terdaftar.</small>
+    </a>
+
+    <a class="menu-card" href="{{ url_for('superadmin.billing') }}">
+        <div class="menu-icon">▤</div>
+        <strong>Billing Management</strong>
+        <small>Kelola subscription dan invoice.</small>
+    </a>
+    {% endif %}
+</section>
+{% endblock %}

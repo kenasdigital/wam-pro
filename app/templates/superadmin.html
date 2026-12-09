@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}Super Admin - WAM Pro{% endblock %}
+
+{% block content %}
+<div class="super-page">
+    <div class="super-heading">
+        <div>
+            <h1>Super Admin Control Center</h1>
+            <p>Monitoring dan pengelolaan seluruh perusahaan WAM Pro.</p>
+        </div>
+        <a class="super-billing-link" href="{{ url_for('superadmin.billing') }}">
+            Subscription & Billing
+        </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="super-alert">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="super-welcome">
+        <div>
+            <span>Selamat datang</span>
+            <h2>{{ current_user.name }}</h2>
+            <p>Enterprise Control Center</p>
+        </div>
+        <span class="super-admin-label">SUPER ADMIN</span>
+    </div>
+
+    <section class="super-stats">
+        <div class="super-stat-card">
+            <span>Total Perusahaan</span>
+            <strong>{{ total_tenants }}</strong>
+            <small>Tenant terdaftar</small>
+        </div>
+        <div class="super-stat-card">
+            <span>Total Pengguna</span>
+            <strong>{{ total_users }}</strong>
+            <small>Seluruh pengguna perusahaan</small>
+        </div>
+    </section>
+
+    <section class="super-card">
+        <div class="super-card-heading">
+            <div>
+                <h2>Manajemen Perusahaan</h2>
+                <p>Pantau penggunaan dan kelola status setiap tenant.</p>
+            </div>
+            <span class="super-count">{{ rows|length }} tenant</span>
+        </div>
+
+        <div class="super-table-wrap">
+            <table class="super-table">
+                <thead>
+                    <tr>
+                        <th>Perusahaan</th>
+                        <th>Pengguna</th>
+                        <th>Customer</th>
+                        <th>Campaign</th>
+                        <th>Pengaturan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td data-label="Perusahaan">
+                                <strong>{{ row.tenant.company_name }}</strong>
+                                <small>{{ row.tenant.slug }}</small>
+                                <small>{{ row.tenant.email }}</small>
+                                <span class="super-plan">{{ row.tenant.plan|upper }}</span>
+                            </td>
+                            <td data-label="Pengguna">
+                                <strong>{{ row.users }}</strong>
+                            </td>
+                            <td data-label="Customer">
+                                <strong>{{ row.customers }}</strong>
+                            </td>
+                            <td data-label="Campaign">
+                                <strong>{{ row.campaigns }}</strong>
+                            </td>
+                            <td data-label="Pengaturan">
+                                <form method="POST"
+                                      action="{{ url_for('superadmin.update_tenant', tenant_id=row.tenant.id) }}"
+                                      class="super-tenant-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                    <label>
+                                        Paket
+                                        <select name="plan">
+                                            <option value="starter" {% if row.tenant.plan == 'starter' %}selected{% endif %}>Starter</option>
+                                            <option value="business" {% if row.tenant.plan == 'business' %}selected{% endif %}>Business</option>
+                                            <option value="enterprise" {% if row.tenant.plan == 'enterprise' %}selected{% endif %}>Enterprise</option>
+                                        </select>
+                                    </label>
+
+                                    <label>
+                                        Status perusahaan
+                                        <select name="status">
+                                            <option value="active" {% if row.tenant.status == 'active' %}selected{% endif %}>Aktif</option>
+                                            <option value="suspended" {% if row.tenant.status == 'suspended' %}selected{% endif %}>Ditangguhkan</option>
+                                        </select>
+                                    </label>
+
+                                    <button type="submit"
+                                            onclick="return confirm('Simpan perubahan perusahaan ini?')">
+                                        Simpan Perubahan
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="super-empty">
+                                Belum ada perusahaan terdaftar.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<style>
+.super-page { color: #172033; }
+.super-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+.super-heading h1 { margin: 0 0 6px; }
+.super-heading p { margin: 0; color: #64748b; }
+.super-billing-link {
+    padding: 11px 15px;
+    background: #10a779;
+    color: white;
+    text-decoration: none;
+    border-radius: 9px;
+    font-weight: 700;
+}
+.super-welcome {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 22px;
+    margin-bottom: 18px;
+    background: #17324d;
+    color: white;
+    border-radius: 15px;
+}
+.super-welcome span { color: #cbd5e1; font-size: 13px; }
+.super-welcome h2 { margin: 5px 0; }
+.super-welcome p { margin: 0; color: #cbd5e1; font-size: 13px; }
+.super-admin-label {
+    padding: 7px 10px;
+    border-radius: 20px;
+    background: rgba(255,255,255,.12);
+    font-weight: 700;
+    white-space: nowrap;
+}
+.super-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+.super-stat-card, .super-card {
+    background: white;
+    border: 1px solid #e5eaf1;
+    border-radius: 15px;
+}
+.super-stat-card { padding: 19px; }
+.super-stat-card span, .super-stat-card small {
+    display: block;
+    color: #64748b;
+}
+.super-stat-card strong {
+    display: block;
+    font-size: 30px;
+    margin: 8px 0 4px;
+    color: #087f5b;
+}
+.super-stat-card small { font-size: 12px; }
+.super-card { overflow: hidden; }
+.super-card-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 20px;
+}
+.super-card-heading h2 { margin: 0 0 6px; font-size: 18px; }
+.super-card-heading p { margin: 0; color: #64748b; }
+.super-count {
+    background: #eef5f3;
+    color: #087f5b;
+    border-radius: 20px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.super-table-wrap { width: 100%; overflow-x: auto; }
+.super-table { width: 100%; border-collapse: collapse; }
+.super-table th, .super-table td {
+    padding: 14px;
+    border-top: 1px solid #edf0f4;
+    text-align: left;
+    vertical-align: top;
+}
+.super-table th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+.super-table td small {
+    display: block;
+    margin-top: 5px;
+    color: #64748b;
+    overflow-wrap: anywhere;
+}
+.super-plan {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 5px 8px;
+    border-radius: 20px;
+    background: #e7f7ef;
+    color: #08784f;
+    font-size: 11px;
+    font-weight: 700;
+}
+.super-tenant-form { min-width: 180px; }
+.super-tenant-form label {
+    display: block;
+    margin-bottom: 10px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+}
+.super-tenant-form select {
+    display: block;
+    width: 100%;
+    min-height: 38px;
+    margin-top: 5px;
+    padding: 8px;
+    border: 1px solid #d7dee8;
+    border-radius: 8px;
+    background: white;
+    color: #172033;
+}
+.super-tenant-form button {
+    width: 100%;
+    padding: 10px;
+    border: 0;
+    border-radius: 8px;
+    background: #10a779;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+.super-empty { padding: 25px; text-align: center; color: #64748b; }
+.super-alert {
+    padding: 12px 14px;
+    margin: 10px 0 18px;
+    background: #fff7e6;
+    border: 1px solid #f4dfad;
+    color: #79540b;
+    border-radius: 9px;
+}
+@media (max-width: 750px) {
+    .super-heading { align-items: flex-start; flex-direction: column; }
+    .super-welcome { align-items: flex-start; flex-direction: column; }
+    .super-card-heading { align-items: flex-start; flex-direction: column; }
+    .super-table thead { display: none; }
+    .super-table, .super-table tbody, .super-table tr,
+    .super-table td { display: block; width: 100%; }
+    .super-table tr { padding: 10px 14px; border-top: 1px solid #edf0f4; }
+    .super-table td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border: 0;
+        text-align: right;
+    }
+    .super-table td::before {
+        content: attr(data-label);
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 700;
+        text-align: left;
+        flex-shrink: 0;
+    }
+    .super-table td:first-child {
+        display: block;
+        text-align: left;
+    }
+    .super-table td:first-child::before { display: none; }
+    .super-tenant-form { width: 100%; min-width: 0; }
+}
+@media (max-width: 420px) {
+    .super-stats { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
