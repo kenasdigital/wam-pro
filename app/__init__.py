@@ -79,6 +79,7 @@ def create_app():
     from app.routes.customers import customers
     from app.routes.campaigns import campaigns
     from app.routes.whatsapp import whatsapp
+    from app.routes.fonnte import fonnte
     from app.routes.users import users
     from app.routes.superadmin import superadmin
     from app.routes.automation import automation
@@ -87,6 +88,7 @@ def create_app():
     app.register_blueprint(customers)
     app.register_blueprint(campaigns)
     app.register_blueprint(whatsapp)
+    app.register_blueprint(fonnte)
     app.register_blueprint(users)
     app.register_blueprint(superadmin)
     app.register_blueprint(automation)
@@ -242,7 +244,7 @@ def create_app():
     with app.app_context():
         from app.models import (
             Tenant, User, Customer, Campaign,
-            WhatsAppConnection, Subscription, BillingInvoice
+            WhatsAppConnection, FonnteConnection, Subscription, BillingInvoice
         )
         db.create_all()
 

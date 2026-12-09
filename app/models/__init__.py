@@ -126,6 +126,38 @@ class WhatsAppConnection(db.Model):
     )
 
 
+class FonnteConnection(db.Model):
+    __tablename__ = "fonnte_connections"
+
+    id = db.Column(db.Integer, primary_key=True)
+    tenant_id = db.Column(
+        db.Integer,
+        db.ForeignKey("tenants.id"),
+        nullable=False,
+        unique=True,
+        index=True
+    )
+    encrypted_token = db.Column(db.Text, nullable=False)
+    connection_status = db.Column(
+        db.String(30),
+        default="not_tested"
+    )
+    device = db.Column(db.String(100))
+    device_status = db.Column(db.String(30))
+    device_name = db.Column(db.String(150))
+    quota = db.Column(db.String(50))
+    last_test_at = db.Column(db.DateTime(timezone=True))
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=utcnow
+    )
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        default=utcnow,
+        onupdate=utcnow
+    )
+
+
 class CampaignRecipient(db.Model):
     __tablename__ = "campaign_recipients"
 

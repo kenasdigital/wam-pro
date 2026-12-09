@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Fonnte Settings - WAM Pro{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Fonnte Integration</h1>
+        <p>Kelola koneksi WhatsApp melalui akun Fonnte milik tenant.</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Pengaturan API Fonnte</h2>
+        <p>Setiap tenant menggunakan token Fonnte miliknya sendiri.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="notice">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    {% if connection %}
+    <div class="status-panel">
+        <h3>Status Koneksi</h3>
+        <p><strong>Status:</strong> {{ connection.connection_status|upper }}</p>
+        <p><strong>Nomor perangkat:</strong> {{ connection.device or 'Belum diuji' }}</p>
+        <p><strong>Status perangkat:</strong> {{ connection.device_status or 'Belum diuji' }}</p>
+        <p><strong>Nama perangkat:</strong> {{ connection.device_name or 'Belum diuji' }}</p>
+        <p><strong>Kuota:</strong> {{ connection.quota or 'Belum tersedia' }}</p>
+        {% if connection.last_test_at %}
+        <p><strong>Terakhir diuji:</strong> {{ connection.last_test_at }}</p>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="notice">
+        Fonnte belum dikonfigurasi. Masukkan token API Fonnte untuk memulai.
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('fonnte.settings') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+            <label for="api_token">Fonnte API Token</label>
+            <input
+                id="api_token"
+                name="api_token"
+                type="password"
+                autocomplete="new-password"
+                placeholder="{{ 'Kosongkan jika tidak ingin mengganti token' if connection else 'Masukkan token API Fonnte' }}"
+                {% if not connection %}required{% endif %}
+            >
+            <small>Token tidak ditampilkan kembali dan disimpan dalam bentuk terenkripsi.</small>
+        </div>
+
+        <div class="notice">
+            Gunakan token akun Fonnte milik perusahaan/tenant ini.
+            Jangan membagikan token kepada siapa pun.
+        </div>
+
+        <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+    </form>
+
+    {% if connection %}
+    <hr>
+    <h3>Pengujian Koneksi</h3>
+    <p>Memeriksa validitas token dan status perangkat melalui Fonnte API.</p>
+    <form method="POST" action="{{ url_for('fonnte.test_connection') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-secondary">Tes Koneksi Fonnte</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
